@@ -182,10 +182,12 @@ opencode models
 
 ### 动态模型加载失败
 
-配置或插件更新后先完全退出并重启 OpenCode。如果只有 `codebuddy/auto`：
+插件会在凭证新增、刷新或切换（OpenCode V2 的 `credential.updated`、`credential.switched`）时自动重新发现模型，因此先完成登录，再执行 `opencode models` 即可；通常不需要重启。旧版本只监听 `integration.updated`，浏览器登录不会触发该事件，导致授权成功后模型仍停留在兜底的 `codebuddy/auto`，直到重启 OpenCode。遇到这种情况请先升级插件。
+
+如果升级后仍然只有 `codebuddy/auto`：
 
 1. 运行 `opencode auth list` 确认 CodeBuddy 已登录。
-2. 重新运行 `opencode auth login codebuddy`。
+2. 重新运行 `opencode auth login codebuddy`，完成后再执行 `opencode models`。
 3. 确认网络可以访问 CodeBuddy `/v3/config`。
 4. 完全退出并重新启动 OpenCode，再执行 `opencode models`。
 

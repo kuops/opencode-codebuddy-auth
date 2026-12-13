@@ -353,9 +353,27 @@ export function createV2Definition(shared: CodeBuddyShared) {
       }));
 
       const eventController = new AbortController();
+      // OpenCode V2 emits `credential.updated` when an OAuth login creates or
+      // refreshes a credential and `credential.switched` when the active one
+      // changes. These are distinct from `integration.updated`, which is not
+      // guaranteed to fire for browser logins. Subscribing only to
+      // `integration.updated` leaves the provider stuck with the fallback
+      // `auto` model until the user restarts OpenCode (see issue reports where
+      // authorization succeeds but no other models appear).
+      const credentialEventTypes = new Set([
+        "credential.updated",
+        "credential.switched",
+        "integration.updated",
+      ]);
       const eventTask = (async () => {
         for await (const event of ctx.event.subscribe({ signal: eventController.signal })) {
-          if (event.type !== "integration.updated") continue;
+          if (!credentialEventTypes.has(event.type)) continue;
+          if (
+            event.type === "credential.switched" &&
+            event.data.integrationID !== shared.PROVIDER_ID
+          ) {
+            continue;
+          }
           if (event.location && event.location.directory !== ctx.location.directory) continue;
           void loadModels().catch(() => {});
         }
